@@ -1,8 +1,8 @@
 <p align="center"><a href="https://xmas.kosmos.day/"><img src="title.jpg" width="560" alt="First Christmas at kosmos.day!"></a></p>
 
-# First Christmas at kosmos.day!
+<h1 align="center">First Christmas at kosmos.day!</h1>
 
-[Open the card](https://xmas.kosmos.day/) · [Русский](README_ru.md) · [Credits](CREDITS.md)
+<p align="center"><a href="https://xmas.kosmos.day/">Open the card</a> · <a href="README_ru.md">Русский</a> · <a href="CREDITS.md">Credits</a></p>
 
 Roll a snowball along the bottom of the window and send it into either edge. The snow scatters to reveal two paper cards pinned to a corkboard.
 
