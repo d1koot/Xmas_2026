@@ -188,7 +188,7 @@
 
     const rand = Math.random, clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
     const step=3, tau=2*Math.PI;
-    let W,H,snow,flakes=[],chips=[],ball=null,drag=null,hover=null,unlocked=false;
+    let W,H,snow,wet,flakes=[],chips=[],figures=[],drag=null,hover=null,unlocked=false;
     const at=x=>clamp(Math.round(x/step),0,snow.length-1);
     const depth=x=>snow[at(x)];
     const wave=x=>.54*Math.sin(x*.038)+.29*Math.sin(x*.083)+.16*Math.sin(x*.17);
@@ -210,9 +210,10 @@
       }
       snow=Float32Array.from({length:Math.ceil(W/step)+1},(_,i)=>
         old?old[Math.min(old.length-1,Math.round(i/scale))]:fresh(i*step));
+      wet=new Float32Array(snow.length);
       hintStart=at(hintEl.offsetLeft);
       hintEnd=at(hintEl.offsetLeft+hintEl.offsetWidth);
-      if(ball)ball.x*=scale;
+      for(const b of figures)b.x=clamp(b.x*scale,b.r,W-b.r);
       drag=hover=null;
       flakes=Array.from({length:Math.round(W*H/11200)},()=>flake(true));
     }
@@ -241,7 +242,10 @@
         snow[i]+=dt*(.65+.045*wave(x)+.035*Math.cos(x*.023))*clamp(1-snow[i]/max,0,1);
         if(!i)continue;
         const d=snow[i]-snow[i-1];
-        const flow=(d*.55+Math.sign(d)*Math.max(0,Math.abs(d)-1.2)*12)*dt;
+        const dry=d*.55+Math.sign(d)*Math.max(0,Math.abs(d)-1.2)*12;
+        const moisture=Math.max(wet[i],wet[i-1]);
+        const flow=(dry*(1-moisture)+d*7*moisture)*dt;
+        wet[i]=Math.max(0,wet[i]-dt/45);
         snow[i]-=flow; snow[i-1]+=flow;
       }
     }
@@ -268,26 +272,37 @@
       const label=choice.dataset.lang==='RU'?'Вернуться к доске':'Back to board';
       resetBtn.title=label; resetBtn.setAttribute('aria-label',label);
     };
-    function shatter(dir){
+    function shatter(ball,dir){
       chips=[];
       const x=dir>0?W-ball.r-4:ball.r+4;
       spray(x,H-depth(x)-ball.r-4,56,-dir,315);
       impact=.46;
-      ball=drag=null; hover=null;
+      figures.splice(figures.indexOf(ball),1);drag=hover=null;
     }
-    function roll(to){
+    function roll(ball,to){
       const from=ball.x, dir=Math.sign(to-from);
       if(!dir)return;
+      // Carry soft snow without rolling it back into a fresh sphere or digging a trench.
+      if(ball.count>1||ball.parts[0].profile){
+        ball.x=to;
+        return;
+      }
       const a=at(Math.min(from,to)), b=at(Math.max(from,to));
       let area=0;
       for(let i=a;i<=b;i++){
         const take=Math.max(0,snow[i]-1.15)*.94;
         area+=take*step; snow[i]-=take;
       }
-      ball.r=Math.min(34,Math.sqrt(ball.r**2+area*.083));
-      ball.x=to; ball.angle+=(to-from)/ball.r;
+      if(ball.count===1){
+        const p=ball.parts[0];
+        const radius=p.r*Math.sqrt(1-p.melt);
+        p.r=Math.min(Math.max(34,radius),Math.sqrt(radius**2+area*.083+Math.abs(to-from)*.92));
+        p.melt=0;p.profile=null;
+        p.angle+=(to-from)/p.r;
+      }
+
+      ball.x=clamp(to,ball.r,W-ball.r);
       if(area>35 && chips.length<45)spray(to,H-depth(to)-3,Math.min(9,Math.ceil(area/95)),dir,110);
-      if(dir>0 ? to>=W-ball.r : to<=ball.r)shatter(dir);
     }
     // Brush only the top of the bank. Push a small lip ahead of the pointer.
     function brush(a,b){
@@ -306,16 +321,29 @@
     function tick(dt){
       settle(dt);
       if(impact>0 && (impact-=dt)<=0){openBoard();return}
-      if(ball&&!drag){
-        if(ball.launch){
-          roll(ball.x+ball.launch*Math.max(520,W*1.65)*dt);
-        }else if(Math.abs(ball.v)>4){
-          ball.v*=Math.exp(-1.65*dt);
-          roll(ball.x+ball.v*dt);
-        }else if((ball.rest+=dt)>6){
-          ball.r-=dt*1.6; if(ball.r<1)ball=null;
+      for(let i=figures.length-1;i>=0;i--){
+        const b=figures[i];
+        pose(b,dt);
+        const held=b===drag?.item;
+        const melting=b.parts.some(p=>p.profile);
+        if(held&&!melting)continue;
+        if(!held&&b.lift>0){
+          b.fall+=880*dt;
+          b.lift=Math.max(0,b.lift-b.fall*dt);
+          if(!b.lift)b.parts[0].speed=Math.min(4,b.fall/105);
+        }else if(melting||(b.rest+=dt)>(b.count===1?12:28)){
+          if(thaw(b,dt)){
+            figures.splice(i,1);
+            if(held){
+              const id=drag.id;
+              drag=hover=null;
+              snowCanvas.style.cursor='default';
+              if(snowCanvas.hasPointerCapture(id))snowCanvas.releasePointerCapture(id);
+            }
+          }
         }
       }
+      if(!figures.length&&!impact)hintEl.classList.remove('hidden');
       for(const p of chips){
         p.vy+=630*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.life-=dt;
         if(p.y>H-depth(p.x)&&p.vy>0){
@@ -329,14 +357,16 @@
       followSnow();
       const c=sCtx; c.clearRect(0,0,W,H);
       c.fillStyle='#e8e8e8';
-      if(ball){
-        const {x,r,angle}=ball, y=H-depth(x)-r*.84;
-        c.beginPath();
-        for(let i=0;i<=36;i++){
-          const a=tau*i/36, size=r*(1+.018*Math.sin(5*(a+angle))+.023*Math.cos(3*(a+angle)));
-          c.lineTo(x+Math.cos(a)*size,y+Math.sin(a)*size);
-        }
-        c.fill();
+      const target=drag?.moved?stackTarget(drag.item):null;
+      for(const b of figures){
+        if(target&&b===drag.item){
+          const top=layers(target).at(-1);
+          // Preview the placement before the player lets go.
+          const x=placement(top,b);
+          const ry=layers(b)[0].ry;
+          const lift=H-depth(x)-ry*.86-(top.y-(top.ry+ry)*.88);
+          drawFigure(c,{...b,x,lift});
+        }else drawFigure(c,b);
       }
       c.beginPath(); c.moveTo(0,H); c.lineTo(0,H-snow[0]);
       for(let i=1;i<snow.length;i++){
@@ -350,20 +380,335 @@
       c.globalAlpha=1;
     }
 
-    const near=e=>e.clientY>=H-Math.max(depth(e.clientX)+16,ball?ball.r*2+20:0,e.pointerType==='touch'?85:48);
+    let pointer=null;
+    function lump(r,angle=0){
+      const seed=rand()*tau,rough=.045+rand()*.085;
+      const lobes=Array.from({length:6},(_,i)=>({phase:rand()*tau,amp:rough/(1+i*.7)}));
+      const grains=Array.from({length:56},()=>{
+        const a=rand()*tau,d=Math.sqrt(rand());
+        return [Math.cos(a)*d,Math.sin(a)*d,.013+rand()*.034,rand()];
+      });
+      return {r,angle,seed,lobes,grains,offset:0,melt:0,profile:null,
+        density:.85+rand()*.3,press:0,speed:0};
+    }
+    function newFigure(x,part=lump(10)){
+      return {x,parts:[part],lift:0,rest:0,fall:0,yaw:0,pitch:0,
+        get count(){return this.parts.length},
+        get r(){return this.parts[0].r}
+      };
+    }
+    function pose(b,dt){
+      const head=layers(b).at(-1);
+      const tracking=pointer&&drag?.item!==b&&b.count>1;
+      const dx=tracking?pointer.x-head.x:0,dy=tracking?pointer.y-head.y:0;
+      const ease=1-Math.exp(-dt*9);
+      b.yaw+=(dx/Math.hypot(dx,head.r*2.7)-b.yaw)*ease;
+      b.pitch+=(dy/Math.hypot(dy,dx*.42,head.r*3)-b.pitch)*ease;
+      for(const p of b.parts){
+        p.speed-=(p.press*160+p.speed*14)*dt;
+        p.press=clamp(p.press+p.speed*dt,-.09,.21);
+      }
+    }
+    // A clump owns its outline and grain pattern. Both rotate as it rolls.
+    function outline(p){
+      const squash=1-p.press;
+      const points=[];
+      for(let i=0;i<56;i++){
+        const a=i*tau/56,t=a-p.angle;
+        let size=1;
+        for(let k=0;k<p.lobes.length;k++){
+          const l=p.lobes[k];
+          size+=l.amp*Math.cos((k+2)*t+l.phase);
+        }
+        points.push([p.r*size*Math.cos(a)/squash,p.r*size*Math.sin(a)*squash]);
+      }
+      return points;
+    }
+    function layers(b){
+      let x=b.x,y=H-depth(x)-b.lift,previous=0;
+      return b.parts.map(part=>{
+        const {r,offset,profile}=part;
+        const rx=profile?profile.width:r/(1-part.press);
+        const ry=profile?profile.height*.5:r*(1-part.press);
+        x+=offset;
+        const sink=profile?part.melt:0;
+        y-=previous?(previous+ry)*(.88-.55*sink):ry*(.86-1.6*sink);
+        previous=ry;
+        return {x,y,r,rx,ry,part};
+      });
+    }
+    // Retain the original upper and lower surfaces as the snow softens.
+    function soften(p){
+      const rim=outline(p),dx=p.r/10;
+      const beds=new Float64Array(51),heights=new Float64Array(51);
+      let total=0;
+      for(let i=0;i<51;i++){
+        const x=(i-25)*dx;
+        let lo=Infinity,hi=-Infinity;
+        for(let j=0;j<rim.length;j++){
+          const [a,u]=rim[j],[b,v]=rim[(j+1)%rim.length];
+          if((a<=x)===(b<=x))continue;
+          const y=u+(x-a)*(v-u)/(b-a);
+          hi=Math.max(hi,y);lo=Math.min(lo,y);
+        }
+        if(hi>lo){
+          beds[i]=Math.max(0,p.r-hi);
+          heights[i]=hi-lo;
+          total+=hi-lo;
+        }
+      }
+      const area=Math.PI*p.r*p.r;
+      for(let i=0;i<51;i++)heights[i]*=area/(total*dx);
+      return {dx,beds,heights,height:2*p.r,width:p.r,area,original:heights.slice(),bottom:beds.slice()};
+    }
+    function slump(p,x,load,dt){
+      const f=p.profile??=soften(p);
+      const {beds,heights:h,original,bottom}=f;
+      const old=p.melt;
+      const duration=(10+p.r*.68)*p.density;
+      p.melt=Math.min(1,old+dt*load/duration);
+      const m=p.melt,soft=m*(2-m);
+      const slope=clamp((depth(x+p.r)-depth(x-p.r))/(2*p.r),-.45,.45);
+      // A yielding rim spreads out; the rounded crown keeps the original
+      // clump's bumps. A constant angle of repose would produce a cone.
+      f.dx=p.r*.1*(1+soft*(.22+.12*(load-1)));
+      const span=1.02+soft*.20;
+      let total=0;
+      for(let i=0;i<h.length;i++){
+        const u=(i-25)*.1;
+        const t=(u+slope*soft*.25)/span;
+        const cap=Math.max(0,1-t*t);
+        const dome=cap**(.54+.24*m)*(1+.045*Math.cos(5*t+p.seed));
+        const blended=original[i]*(1-soft)+p.r*1.95*dome*soft;
+        h[i]=blended;
+        beds[i]=0;
+        total+=blended;
+      }
+      const scale=f.area*(1-m)/(total*f.dx);
+      f.height=.001;f.width=f.dx;
+      for(let i=0;i<h.length;i++){
+        h[i]*=scale;
+        if(h[i]<.01)continue;
+        f.height=Math.max(f.height,beds[i]+h[i]);
+        f.width=Math.max(f.width,Math.abs(i-25)*f.dx);
+      }
+      const lost=f.area*(m-old);
+      const peak=f.height;
+      const round=.48-.12*m;
+      for(let i=0;i<h.length;i++){
+        const blend=clamp(soft*3+1-Math.min(1,original[i]/p.r),0,1);
+        beds[i]=bottom[i]*(1-blend)+round*(peak-h[i])*blend;
+        f.height=Math.max(f.height,beds[i]+h[i]);
+      }
+      const spread=p.r*(.38+.48*soft);
+      const width=p.r*(3.25+1.95*soft);
+      const left=.5+slope*.5+.04*Math.sin(p.seed);
+      deposit(x-spread,width,lost*left);
+      deposit(x+spread,width,lost*(1-left));
+    }
+
+    // Spread only the area lost this frame into the same height field used by roll().
+    // Normalize at the screen edges so the bank receives the whole deposit.
+    function deposit(x,width,area){
+      x=clamp(x,0,W);
+      const a=at(x-width),z=at(x+width);
+      const weight=i=>Math.max(0,1-((i*step-x)/width)**2)**2;
+      let total=0;
+      for(let i=a;i<=z;i++)total+=weight(i);
+      if(!total)return;
+      for(let i=a;i<=z;i++){
+        snow[i]+=area*weight(i)/(step*total);
+        wet[i]=1;
+      }
+    }
+    function thaw(b,dt){
+      const parts=layers(b);
+      let weight=0;
+      for(let i=parts.length-1;i>=0;i--){
+        const {part:p,x,r}=parts[i];
+        const load=1+Math.min(.6,.22*weight/(r*r));
+        slump(p,x,load,dt);
+        weight+=r*r*(1-p.melt);
+      }
+      // A completely melted layer must no longer receive hits or count toward a fourth ball.
+      if(b.parts.some(p=>p.melt>=1)){
+        const remaining=parts.filter(p=>p.part.melt<1);
+        if(!remaining.length)return true;
+        b.x=remaining[0].x;
+        b.parts=remaining.map(({part,x},i)=>{
+          part.offset=i?x-remaining[i-1].x:0;
+          return part;
+        });
+      }
+      return false;
+    }
+    function pick(e){
+      const pad=e.pointerType==='touch'?9:4;
+      for(let i=figures.length-1;i>=0;i--){
+        const b=figures[i];
+        if(layers(b).some(p=>p.ry>1&&Math.hypot((p.x-e.clientX)/(p.rx+pad),(p.y-e.clientY)/(p.ry+pad))<=1))return b;
+      }
+    }
+    function stackTarget(b){
+      if(b.count!==1||b.parts[0].melt>.55)return null;
+      const center=layers(b)[0];
+      let target=null,best=Infinity;
+      for(const other of figures){
+        if(other===b||other.lift>0||other.parts.at(-1).melt>.55)continue;
+        const top=layers(other).at(-1);
+        const dx=Math.abs(b.x-top.x);
+        if(dx>Math.max(14,top.rx+b.r*.65))continue;
+        if(other.count===3 && (b.lift<8||center.y>top.y))continue;
+        if(b.lift<8 && dx>Math.max(7,top.rx*.7))continue;
+        const distance=Math.hypot(dx,center.y-(top.y-top.ry-center.ry));
+        if(distance<best && center.y>=top.y-top.ry-center.ry-45){best=distance;target=other}
+      }
+      return target;
+    }
+    function placement(top,b){
+      const limit=Math.min(top.rx,b.r)*.36;
+      return clamp(top.x+clamp(b.x-top.x,-limit,limit),b.r,W-b.r);
+    }
+    function combine(base,extra){
+      const top=layers(base).at(-1),part=extra.parts[0];
+      const collapse=base.count===3;
+      if(collapse){
+        const mass=[...base.parts,part].reduce((sum,p)=>sum+p.r*p.r*(1-p.melt),0);
+        const radius=Math.min(42,Math.sqrt(mass));
+        if(mass>42*42)deposit(base.x,125,Math.PI*(mass-42*42));
+        base.parts=[lump(radius,part.angle)];
+        base.x=clamp(base.x,radius,W-radius);
+      }else{
+        part.offset=placement(top,extra)-top.x;
+        base.parts.push(part);
+      }
+      for(const p of base.parts)p.speed=2.2;
+      base.rest=base.lift=base.fall=0;
+      figures.splice(figures.indexOf(extra),1);
+      for(const dir of [-1,1])spray(base.x,top.y,collapse?16:4,dir,collapse?125:52);
+    }
+    // SVG paths in local coordinates; cached once for the canvas renderer.
+    const nose=new Path2D('M -3 -2 Q -5 0 -3 3 C 0 5 10 2 14 .7 Q 16 0 14 -.9 C 9 -2 0 -5 -3 -2Z');
+    const collar=new Path2D('M-16 -3 Q-19 0 -16 4 Q0 10 16 4 Q19 0 16 -3 Q0 2 -16 -3Z');
+    const tail=new Path2D('M5 2 Q12 6 11 15 Q10 23 14 26 Q19 27 22 23 Q18 18 19 11 Q19 3 12 0Z');
+    const twig=new Path2D('M9 2 Q14 3 19 0 L24 -5 Q26 -7 28 -12 M24 -5 Q28 -5 32 -9 M19 0 Q20 -4 18 -7');
+    function snowShape(p){
+      if(!p.profile)return outline(p);
+      const {beds,heights:h,dx,height}=p.profile;
+      const pts=[];
+      const cutoff=Math.max(.015,height*.012);
+      for(let i=0;i<h.length;i++)if(h[i]>cutoff)pts.push([(i-25)*dx,height*.5-beds[i]-h[i]]);
+      for(let i=h.length-1;i>=0;i--)if(h[i]>cutoff)pts.push([(i-25)*dx,height*.5-beds[i]]);
+      return pts;
+    }
+    function drawSnow(c,layer){
+      const {x,y,r,part:p,ry}=layer,pts=snowShape(p);
+      if(pts.length<3)return;
+      c.save();c.translate(x,y);
+      c.globalAlpha*=clamp((1-p.melt)*4,0,1);
+      const shade=c.createRadialGradient(-r*.34,-ry*.48,0,0,0,Math.max(ry,r)*1.24);
+      shade.addColorStop(0,'#fff');shade.addColorStop(.66,'#edf1f3');shade.addColorStop(1,'#b4c1cc');
+      c.beginPath();
+      const last=pts.at(-1);
+      c.moveTo((last[0]+pts[0][0])/2,(last[1]+pts[0][1])/2);
+      for(let i=0;i<pts.length;i++){
+        const [u,v]=pts[i],[a,b]=pts[(i+1)%pts.length];
+        c.quadraticCurveTo(u,v,(u+a)/2,(v+b)/2);
+      }
+      c.closePath();c.fillStyle=shade;c.fill();c.clip();
+      c.scale(r,ry);c.rotate(p.angle);
+      for(const [u,v,size,light] of p.grains){
+        c.fillStyle=light>.52?'#ffffffba':'#7b91a42a';
+        c.beginPath();c.arc(u,v,size,0,tau);c.fill();
+      }
+      c.restore();
+    }
+    function branches(c,body,seed){
+      for(const d of [-1,1]){
+        c.save();c.translate(body.x,body.y);c.scale(d*body.r/18,body.r/18);
+        c.rotate(.23*Math.cos(seed+d));
+        c.strokeStyle='#674738';c.lineWidth=2.7;c.stroke(twig);
+        c.strokeStyle='#ac8064';c.lineWidth=1.2;c.translate(0,-.55);c.stroke(twig);
+        c.strokeStyle='#e2edf4';c.lineWidth=1.4;
+        c.beginPath();c.moveTo(24,-6);c.quadraticCurveTo(27,-6,30,-9);c.stroke();
+        c.restore();
+      }
+    }
+    function scarf(c,body,head){
+      const size=Math.min(head.r,body.r)*.058;
+      c.save();c.translate((body.x+head.x)/2,head.y+head.ry*.77);
+      c.scale(size,size);
+      c.fillStyle='#9e2335';c.fill(tail);
+      c.save();c.clip(tail);c.strokeStyle='#f05550';c.lineWidth=4;
+      for(let i=5;i<28;i+=8){
+        c.beginPath();c.moveTo(7,i+2);c.quadraticCurveTo(14,i+3,23,i-2);c.stroke();
+      }
+      c.restore();
+      c.strokeStyle='#b7293a';c.lineWidth=1.55;
+      for(let i=0;i<4;i++){
+        c.beginPath();c.moveTo(14+i*2,25-i*.55);c.lineTo(15+i*2,28-i*.55);c.stroke();
+      }
+      c.fillStyle='#aa2335';c.fill(collar);
+      c.save();c.clip(collar);c.strokeStyle='#f65350';c.lineWidth=5;
+      c.beginPath();c.moveTo(-19,-1);c.quadraticCurveTo(0,6,19,-1);c.stroke();
+      c.restore();c.restore();
+    }
+    function face(c,b,head){
+      const {x,y,r}=head,d=b.yaw;
+      c.save();c.translate(x+r*d*.43,y+r*b.pitch*.33);
+      c.scale(r/18,r/18);c.rotate(d*b.pitch*.12);
+      for(const side of [-1,1]){
+        const u=side*(5.8-1.6*Math.abs(d));
+        c.fillStyle='#29262a';c.beginPath();c.arc(u,-3.6,1.9,0,tau);c.fill();
+        c.fillStyle='#fff';c.beginPath();c.arc(u-.48,-4.2,.56,0,tau);c.fill();
+      }
+      c.translate(d*1.6,1.5);
+      c.rotate(Math.atan2(3.4+b.pitch*2.7,d*14));
+      c.scale(.34+.68*Math.abs(d),1);
+      const carrot=c.createLinearGradient(0,-3,0,3.8);
+      carrot.addColorStop(0,'#ffc471');carrot.addColorStop(.42,'#fa913f');carrot.addColorStop(1,'#d45526');
+      c.fillStyle=carrot;c.fill(nose);
+      c.clip(nose);c.strokeStyle='#cb501e8c';c.lineWidth=.8;
+      c.beginPath();c.moveTo(2,1);c.lineTo(2,4);c.moveTo(7,-3);c.lineTo(7,-.8);c.stroke();
+      c.restore();
+    }
+    function drawFigure(c,b){
+      const parts=layers(b),body=parts.at(-2),head=parts.at(-1);
+      const detail=clamp(1.3-Math.max(...b.parts.map(p=>p.melt))*2,0,1);
+      c.save();c.lineCap='round';c.lineJoin='round';
+      if(body){
+        c.globalAlpha=detail;
+        branches(c,body,body.part.seed);
+        head.x+=b.yaw*head.r*.12;
+      }
+      c.globalAlpha=1;
+      for(const layer of parts)drawSnow(c,layer);
+      if(body){
+        c.globalAlpha=detail;
+        if(b.count===3)scarf(c,body,head);
+        face(c,b,head);
+      }
+      c.restore();
+    }
+
+    const near=e=>e.clientY>=H-Math.max(depth(e.clientX)+16,e.pointerType==='touch'?85:48)||!!pick(e);
     snowCanvas.onpointerdown=e=>{
-      if(unlocked||impact||ball?.launch||drag||e.button!==0||!near(e))return;
-      const x=e.clientX;
+      if(unlocked||impact||drag||e.button!==0||!near(e))return;
+      const x=clamp(e.clientX,0,W);
+      const b=pick(e)||newFigure(x);
+      if(figures.includes(b))figures.splice(figures.indexOf(b),1);
+      figures.push(b);
+      if(!b.parts.some(p=>p.profile))b.rest=0;
+      b.fall=0;
       snowCanvas.setPointerCapture(e.pointerId);
-      drag={id:e.pointerId,x,start:x,t:e.timeStamp};
+      drag={id:e.pointerId,item:b,start:x,dx:b.x-x,y:Math.min(e.clientY,H-depth(x)-b.r*.84)+b.lift,moved:false};
       hover=null;
-      if(!ball||Math.abs(x-ball.x)>ball.r+32)ball={x,r:7,angle:0};
-      Object.assign(ball,{v:0,rest:0});
       hintEl.classList.add('hidden');
       snowCanvas.style.cursor='grabbing';
     };
     snowCanvas.onpointermove=e=>{
-      if(unlocked||impact||ball?.launch)return;
+      pointer={x:e.clientX,y:e.clientY};
+      if(unlocked||impact)return;
       const x=clamp(e.clientX,0,W);
       if(!drag){
         snowCanvas.style.cursor=near(e)?'grab':'default';
@@ -373,29 +718,35 @@
         return;
       }
       if(e.pointerId!==drag.id)return;
-      const dx=x-drag.x;
-      if(!dx)return;
-      ball.v=clamp(dx*650/Math.max(8,e.timeStamp-drag.t),-690,690);
-      drag.x=x; drag.t=e.timeStamp;
-      roll(x);
+      const b=drag.item;
+      b.lift=b.count===1&&!b.parts[0].profile?clamp(drag.y-e.clientY-9,0,Math.max(0,H-depth(x)-2*b.r)):0;
+      if(Math.abs(x-drag.start)>4||b.lift>0)drag.moved=true;
+      const to=clamp(x+drag.dx,b.r,W-b.r);
+      if(b.lift>0){b.x=to;return}
+      roll(b,to);
+      // Only a deliberate horizontal drag to the edge opens the board.
+      const dir=x<drag.start?-1:1;
+      const travel=Math.abs(x-drag.start);
+      const edge=dir>0?W-x:x;
+      if(!b.parts.some(p=>p.profile)&&travel>=5 && edge<=b.r && (travel>=18||edge<=2))shatter(b,dir);
     };
-    snowCanvas.onpointerleave=()=>{hover=null};
+    snowCanvas.onpointerleave=()=>{pointer=hover=null};
     snowCanvas.onpointerup=snowCanvas.onpointercancel=snowCanvas.onlostpointercapture=e=>{
-      if(drag?.id===e.pointerId){
-        const dx=drag.x-drag.start;
-        if(e.type==='pointerup' && Math.abs(dx)>=Math.min(W*.25,145)){
-          ball.launch=Math.sign(dx);
-        }else if(e.type!=='pointerup'||e.timeStamp-drag.t>100)ball.v=0;
-        drag=null;
-      }
+      if(drag?.id!==e.pointerId)return;
+      if(e.pointerType==='touch'||e.type!=='pointerup')pointer=null;
+      const b=drag.item;
+      const target=e.type==='pointerup'&&drag.moved?stackTarget(b):null;
+      drag=null;
+      if(target)combine(target,b);
       snowCanvas.style.cursor=near(e)?'grab':'default';
     };
+
     const back=document.querySelector('#back');
     back.onclick=()=>{
       board.hidden=true;releasePaper();
       film.pause(); film.currentTime=0;
       cinema.hidden=true; windowScene.hidden=false;
-      unlocked=false; impact=0; drag=ball=hover=null; chips=[];
+      unlocked=false; impact=0; pointer=drag=hover=null;figures=[];chips=[];
       snow=snow.map((_,i)=>fresh(i*step));
       hintEl.classList.remove('hidden');
       resize(); followSnow(); snowCanvas.style.cursor='default';
