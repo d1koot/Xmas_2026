@@ -62,12 +62,98 @@
     #cinema video{width:min(94vw,1440px,calc((100dvh - 2 * var(--bar)) * 16 / 9));aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:10px}
     @media(max-height:500px){#cinema{--bar:52px}#cinema video{margin-top:var(--bar);width:min(98vw,calc((100dvh - var(--bar)) * 16 / 9))}}
   </style>
+  <link rel="stylesheet" href="board.css">
 </head>
 <body>
+<section id="board" hidden aria-label="Новогодняя открытка" lang="ru">
+  <button id="back" aria-label="Вернуться к снегу" title="Вернуться к снегу"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+  <div class="rail"></div><div class="rail bottom"></div><div class="rail side left"></div><div class="rail side right"></div>
+  <div class="hanger">
+    <div id="paper" class="sheet">
+      <img draggable="false" src="media/bird.png" alt="Снегирь на заснеженной рябине">
+      <i class="birdHit" aria-hidden="true"></i>
+      <span lang="en" tabindex="0" role="button">New Year Happens</span>
+      <button id="sticker" aria-pressed="false"><svg class="hat" viewBox="0 0 160 108" aria-hidden="true">
+        <defs>
+          <linearGradient id="red" x2=".8" y2="1"><stop stop-color="#ff5940"/><stop offset="1" stop-color="#ac1023"/></linearGradient>
+          <path id="cap" d="M12 82 Q25 15 89 9 Q124 5 140 65 L123 70 101 46 109 76Z"/>
+          <path id="fur" d="M12 70 Q60 51 115 69 Q125 73 120 90 Q119 99 108 96 Q60 81 15 98 Q4 100 5 84 Q3 74 12 70Z"/>
+        </defs>
+        <g stroke="white" stroke-width="9" stroke-linejoin="round"><use href="#cap"/><use href="#fur"/><circle cx="137" cy="68" r="15"/></g>
+        <use href="#cap" fill="url(#red)"/>
+        <path d="M101 46 L89 33 Q105 41 110 57L104 55Z" fill="#961128"/>
+        <g fill="#fff5df" stroke="#dacdbb" stroke-width="2"><use href="#fur"/><circle cx="137" cy="68" r="15"/></g>
+      </svg></button>
+    </div>
+    <div class="pin"></div>
+  </div>
+
+
+  <div class="hanger second">
+    <div id="starPaper" class="sheet">
+      <svg class="ruby" viewBox="0 0 400 384" aria-hidden="true">
+        <defs>
+          <linearGradient id="glint" x2=".8" y2="1"><stop stop-color="#fffadf" stop-opacity=".55"/><stop offset=".49" stop-color="#ff7751" stop-opacity=".05"/><stop offset="1" stop-color="#45000c" stop-opacity=".48"/></linearGradient>
+          <path id="outline" d="M200 6 246 145 393 146 274 233 319 374 200 287 81 374 126 233 7 146 154 145Z"/>
+        </defs>
+        <use href="#outline" fill="#9d0815" stroke="#741221" stroke-width="4" stroke-linejoin="round"/>
+        <g stroke-width="1.5" stroke="#ffb69340">
+          <path fill="#f54943" d="M200 208 154 145 200 6Z"/>
+          <path fill="#9b1024" d="M200 208 200 6 246 145Z"/>
+          <path fill="#df3441" d="M200 208 246 145 393 146Z"/>
+          <path fill="#740618" d="M200 208 393 146 274 233Z"/>
+          <path fill="#c41b29" d="M200 208 274 233 319 374Z"/>
+          <path fill="#780719" d="M200 208 319 374 200 287Z"/>
+          <path fill="#9c0a13" d="M200 208 200 287 81 374Z"/>
+          <path fill="#f2332f" d="M200 208 81 374 126 233Z"/>
+          <path fill="#970312" d="M200 208 126 233 7 146Z"/>
+          <path fill="#df2739" d="M200 208 7 146 154 145Z"/>
+        </g>
+        <use href="#outline" fill="url(#glint)"/>
+        <path stroke="#ffd5aa" opacity=".58" fill="none" d="M200 8V208L8 146M200 208 83 371M200 208 390 147"/>
+      </svg>
+      <i class="starHit" aria-hidden="true"></i>
+      <span tabindex="0" role="button" lang="en">Open Stars</span>
+    </div>
+    <div class="pin"></div>
+  </div>
+</section>
+<section id="stars" hidden lang="en" aria-labelledby="topTitle">
+  <button id="returnBoard" aria-label="Back to board"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <path id="github" fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+    </defs>
+  </svg>
+  <article>
+    <h1 id="topTitle">Top 15 Open Source in 2026</h1>
+    <ol><li><a href="https://github.com/codecrafters-io/build-your-own-x" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>codecrafters-io/build-your-own-x</a> <span>- 571,728</span></li>
+<li><a href="https://github.com/sindresorhus/awesome" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>sindresorhus/awesome</a> <span>- 559,937</span></li>
+<li><a href="https://github.com/morluto/rea" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>morluto/rea</a> <span>- 513,650</span></li>
+<li><a href="https://github.com/public-apis/public-apis" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>public-apis/public-apis</a> <span>- 506,807</span></li>
+<li><a href="https://github.com/freeCodeCamp/freeCodeCamp" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>freeCodeCamp/freeCodeCamp</a> <span>- 460,665</span></li>
+<li><a href="https://github.com/EbookFoundation/free-programming-books" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>EbookFoundation/free-programming-books</a> <span>- 404,505</span></li>
+<li><a href="https://github.com/openclaw/openclaw" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>openclaw/openclaw</a> <span>- 396,968</span></li>
+<li><a href="https://github.com/donnemartin/system-design-primer" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>donnemartin/system-design-primer</a> <span>- 381,845</span></li>
+<li><a href="https://github.com/nilbuild/developer-roadmap" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>nilbuild/developer-roadmap</a> <span>- 374,712</span></li>
+<li><a href="https://github.com/jwasham/coding-interview-university" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>jwasham/coding-interview-university</a> <span>- 366,203</span></li>
+<li><a href="https://github.com/mattpocock/skills" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>mattpocock/skills</a> <span>- 359,126</span></li>
+<li><a href="https://github.com/awesome-selfhosted/awesome-selfhosted" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>awesome-selfhosted/awesome-selfhosted</a> <span>- 350,767</span></li>
+<li><a href="https://github.com/obra/superpowers" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>obra/superpowers</a> <span>- 344,865</span></li>
+<li><a href="https://github.com/vinta/awesome-python" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>vinta/awesome-python</a> <span>- 343,053</span></li>
+<li><a href="https://github.com/affaan-m/ECC" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>affaan-m/ECC</a> <span>- 330,801</span></li></ol>
+    <h2>Starred by Kosmos Global in 2026</h2>
+    <ul><li><a href="https://github.com/NationalSecurityAgency/ghidra" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>NationalSecurityAgency/ghidra</a></li>
+<li><a href="https://github.com/morluto/rea" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>morluto/rea</a> <span>- Imagination of OpenAll</span></li>
+<li><a href="https://github.com/Gathin23/cleanyourtv" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#github"/></svg>Gathin23/cleanyourtv</a> <span>- Imagination of Cleanxiaomi</span></li></ul>
+    <footer><a href="https://nazsam.github.io/github-top-repos/most-starred.html" target="_blank" rel="noopener noreferrer">Total GitHub stars · 28 Dec 2026</a></footer>
+  </article>
+</section>
+
   <main id="cinema" hidden>
     <header>
-      <button id="reset-btn" aria-label="Вернуться к снегу" title="Вернуться к снегу">
-        <svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true"><path d="M11 3L3 11l8 8M3 11h20" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <button id="reset-btn" aria-label="Вернуться к доске" title="Вернуться к доске">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
       </button>
       <div role="group" aria-label="Язык видео / Video language">
         <button data-lang="RU" aria-pressed="true">RU</button>
@@ -168,11 +254,6 @@
     const cinema=document.getElementById('cinema');
     const choices=cinema.querySelectorAll('[data-lang]');
     let film=document.getElementById('film-RU'), impact=0;
-    function openFilm(){
-      impact=0; unlocked=true;
-      windowScene.hidden=true; cinema.hidden=false;
-      film.play().catch(()=>film.focus());
-    }
     for(const choice of choices)choice.onclick=()=>{
       const next=document.getElementById('film-'+choice.dataset.lang);
       if(next===film)return;
@@ -184,7 +265,7 @@
       if(next.readyState)seek();else next.addEventListener('loadedmetadata',seek,{once:true});
       if(resume)film.play().catch(()=>film.focus());
       for(const item of choices)item.setAttribute('aria-pressed',String(item===choice));
-      const label=choice.dataset.lang==='RU'?'Вернуться к снегу':'Back to snow';
+      const label=choice.dataset.lang==='RU'?'Вернуться к доске':'Back to board';
       resetBtn.title=label; resetBtn.setAttribute('aria-label',label);
     };
     function shatter(dir){
@@ -224,7 +305,7 @@
     }
     function tick(dt){
       settle(dt);
-      if(impact>0 && (impact-=dt)<=0){openFilm();return}
+      if(impact>0 && (impact-=dt)<=0){openBoard();return}
       if(ball&&!drag){
         if(ball.launch){
           roll(ball.x+ball.launch*Math.max(520,W*1.65)*dt);
@@ -309,7 +390,9 @@
       }
       snowCanvas.style.cursor=near(e)?'grab':'default';
     };
-    resetBtn.onclick=()=>{
+    const back=document.querySelector('#back');
+    back.onclick=()=>{
+      board.hidden=true;releasePaper();
       film.pause(); film.currentTime=0;
       cinema.hidden=true; windowScene.hidden=false;
       unlocked=false; impact=0; drag=ball=hover=null; chips=[];
@@ -317,9 +400,168 @@
       hintEl.classList.remove('hidden');
       resize(); followSnow(); snowCanvas.style.cursor='default';
     };
+    const board=document.querySelector('#board');
+const paper=document.querySelector('#paper');
+const sticker=document.querySelector('#sticker');
+const bird=paper.querySelector('.birdHit');
+const caption=paper.querySelector('span');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const ru=navigator.language.startsWith('ru');
+if(!ru){
+  board.lang='en';
+  back.title='Back to snow';
+  back.setAttribute('aria-label',back.title);
+}
+caption.title=bird.title=ru?'Смотреть видео':'Watch video';
+caption.setAttribute('aria-label',caption.title+' · New Year Happens');
+sticker.title=ru?'Надеть или снять шапку. Нажми на пробку, чтобы переклеить':'Toggle hat or tap the cork to move it';
+sticker.setAttribute('aria-label',sticker.title);
+let spot=null,press=null;
+function positionSticker(){
+  if(!spot||board.hidden)return;
+  const margin=board.querySelector('.rail').offsetHeight+6;
+  const x=margin+sticker.offsetWidth*.56,y=margin+sticker.offsetHeight*.68;
+  sticker.style.left=clamp(spot.x*board.clientWidth,x,board.clientWidth-x)+'px';
+  sticker.style.top=clamp(spot.y*board.clientHeight,y,board.clientHeight-y)+'px';
+}
+function stick(parent,worn){
+  parent.append(sticker);
+  sticker.classList.toggle('worn',worn);
+  sticker.setAttribute('aria-pressed',String(worn));
+  sticker.style.left=sticker.style.top='';
+  positionSticker();
+  if(!reduced.matches)sticker.animate([{scale:1.13},{scale:.95},{scale:1}],{duration:225});
+}
+sticker.onclick=e=>{
+  spot=null;
+  stick(paper,!sticker.classList.contains('worn'));
+  if(e.detail===0)sticker.focus();
+  winter.kick(32);
+};
+board.onpointerdown=e=>{
+  press=null;
+  if(e.target===board&&e.isPrimary&&e.button===0&&!winter.held()&&!ruby.held())
+    press={id:e.pointerId,x:e.clientX,y:e.clientY};
+};
+board.onpointermove=e=>{
+  if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>7)press=null;
+};
+board.onpointercancel=()=>{press=null};
+board.onpointerup=e=>{
+  const start=press;press=null;
+  if(start?.id!==e.pointerId||e.target!==board||Math.hypot(e.clientX-start.x,e.clientY-start.y)>7)return;
+  if(document.elementFromPoint(e.clientX,e.clientY)!==board)return;
+  spot={x:e.clientX/board.clientWidth,y:e.clientY/board.clientHeight};
+  stick(board,false);
+};
+window.addEventListener('resize',positionSticker);
+
+
+const stars=document.querySelector('#stars');
+const starPaper=document.querySelector('#starPaper');
+const starCaption=starPaper.querySelector('span');
+const returnBoard=document.querySelector('#returnBoard');
+// Measure the actual system font after the hidden panel becomes visible.
+function fitStarTitles(){
+  if(stars.hidden)return;
+  for(const heading of stars.querySelectorAll('h1,h2')){
+    const limit=heading.tagName==='H1'?46:39;
+    heading.style.fontSize=limit+'px';
+    const available=heading.parentElement.clientWidth-4;
+    const width=heading.getBoundingClientRect().width;
+    if(width>available && available>0){
+      heading.style.fontSize=Math.floor(limit*available/width*10)/10+'px';
+    }
+  }
+}
+window.addEventListener('resize',fitStarTitles);
+function mountPaper(paper,bird,caption,tilt,activate){
+let grip=null,frame=0,lastTime=0;
+const springs=Array.from({length:3},()=>({x:0,v:0,target:0}));
+function animatePaper(now){
+  const dt=Math.min(.032,(now-lastTime)/1000);
+  lastTime=now;
+  let moving=false;
+  for(const s of springs){
+    const k=grip?410:135, damping=grip?29:7;
+    s.v+=((s.target-s.x)*k-s.v*damping)*dt;
+    s.x+=s.v*dt;
+    if(reduced.matches||Math.abs(s.target-s.x)+Math.abs(s.v)<.005){
+      s.x=s.target;s.v=0;
+    }else moving=true;
+  }
+  const [angle,stretch,bend]=springs.map(s=>s.x);
+  paper.style.transform='perspective(1100px) rotate('+(tilt+angle)+'deg) rotateX('+bend+'deg) scaleY('+(1+stretch/100)+')';
+  frame=moving?requestAnimationFrame(animatePaper):0;
+}
+function wake(){
+  if(!frame){lastTime=performance.now();frame=requestAnimationFrame(animatePaper)}
+}
+function releasePaper(){
+  grip=null;
+  paper.style.cursor='';paper.classList.remove('dragging');
+  for(const s of springs)s.target=0;
+  wake();
+}
+paper.onpointerdown=e=>{
+  if(grip||!e.isPrimary||e.button!==0||sticker.contains(e.target))return;
+  paper.setPointerCapture(e.pointerId);
+  paper.style.cursor='grabbing';paper.classList.add('dragging');
+  grip={time:e.timeStamp,target:e.target,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,start:springs[0].x};
+  springs[0].target=grip.start;
+  springs[2].target=e.target===paper?-6:0;wake();
+};
+paper.onpointermove=e=>{
+  if(e.pointerId!==grip?.id)return;
+  const dx=e.clientX-grip.x,dy=e.clientY-grip.y,w=paper.offsetWidth;
+  if(!grip.moved&&Math.hypot(dx,dy)<=6)return;
+  grip.moved=true;
+  springs[0].target=clamp(grip.start-dx/w*55,-31,31);
+  springs[1].target=clamp(dy/w*32,-8,10);
+  springs[2].target=clamp(-6+dy/w*35,-24,0);
+  wake();
+};
+paper.onpointerup=paper.onpointercancel=paper.onlostpointercapture=e=>{
+  if(e.pointerId!==grip?.id)return;
+  const play=e.type==='pointerup'&&!grip.moved&&e.timeStamp-grip.time<550&&
+    Math.hypot(e.clientX-grip.x,e.clientY-grip.y)<=6&&
+    (grip.target===bird||grip.target===caption)&&
+    document.elementFromPoint(e.clientX,e.clientY)===grip.target;
+  releasePaper();
+  if(play)activate();
+};
+caption.onclick=e=>{if(e.detail===0)activate()};
+caption.onkeydown=e=>{
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)activate()}
+};
+
+  return {release:releasePaper,held:()=>!!grip,kick(v){springs[0].v+=v;wake()}};
+}
+const winter=mountPaper(paper,bird,caption,-4,openVideo);
+const ruby=mountPaper(starPaper,starPaper.querySelector('.starHit'),starCaption,5,()=>{
+  releasePaper();
+  board.hidden=true;stars.hidden=false;fitStarTitles();stars.scrollTop=0;returnBoard.focus();
+});
+function releasePaper(){winter.release();ruby.release()}
+returnBoard.onclick=()=>{stars.hidden=true;openBoard();starCaption.focus()};
+function openBoard(){
+  impact=0;unlocked=true;
+  windowScene.hidden=true;cinema.hidden=true;board.hidden=false;
+  positionSticker();winter.kick(85);ruby.kick(-75);
+}
+function openVideo(){
+  releasePaper();
+  board.hidden=true;cinema.hidden=false;
+  film.play().catch(()=>film.focus());
+};
+resetBtn.onclick=()=>{
+  film.pause();film.currentTime=0;
+  openBoard();caption.focus();
+};
+
     document.addEventListener('keydown',e=>{
-      if(unlocked&&e.key==='Escape'&&!document.fullscreenElement)resetBtn.click();
-      else if(!unlocked&&!impact&&!drag&&e.key==='Enter')openFilm();
+      if(unlocked&&e.key==='Escape'&&!document.fullscreenElement)(!stars.hidden?returnBoard:cinema.hidden?back:resetBtn).click();
+      else if(!unlocked&&!impact&&!drag&&e.key==='Enter'&&!e.repeat)openBoard();
     });
     window.addEventListener('resize',resize);
     resize();
