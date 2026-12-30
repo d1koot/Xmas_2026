@@ -70,7 +70,7 @@
   <div class="rail"></div><div class="rail bottom"></div><div class="rail side left"></div><div class="rail side right"></div>
   <div class="hanger">
     <div id="paper" class="sheet">
-      <img draggable="false" src="media/bird.png" alt="Снегирь на заснеженной рябине">
+      <img draggable="false" decoding="async" data-src="media/bird.png" alt="Снегирь на заснеженной рябине">
       <i class="birdHit" aria-hidden="true"></i>
       <span lang="en" tabindex="0" role="button">New Year Happens</span>
       <button id="sticker" aria-pressed="false"><svg class="hat" viewBox="0 0 160 108" aria-hidden="true">
@@ -160,8 +160,8 @@
         <button data-lang="EN" aria-pressed="false">EN</button>
       </div>
     </header>
-    <video id="film-RU" lang="ru" aria-label="Русская версия" controls playsinline preload="metadata" src="media/RU_.mp4"></video>
-<video id="film-EN" lang="en" aria-label="English version" controls playsinline preload="metadata" hidden src="media/EN_.mp4"></video>
+    <video id="film-RU" lang="ru" aria-label="Русская версия" controls playsinline preload="none" data-src="media/RU_.mp4"></video>
+<video id="film-EN" lang="en" aria-label="English version" controls playsinline preload="none" hidden data-src="media/EN_.mp4"></video>
   </main>
 
   <section id="window-scene">
@@ -193,7 +193,7 @@
     const depth=x=>snow[at(x)];
     const wave=x=>.54*Math.sin(x*.038)+.29*Math.sin(x*.083)+.16*Math.sin(x*.17);
     function fresh(x){return 1.1+.4*wave(x)}
-    let hintStart, hintEnd;
+    let hintStart,hintEnd,capacity,accumulation;
     function followSnow(){
       if(hintEl.classList.contains('hidden'))return;
       let height=0;
@@ -211,6 +211,14 @@
       snow=Float32Array.from({length:Math.ceil(W/step)+1},(_,i)=>
         old?old[Math.min(old.length-1,Math.round(i/scale))]:fresh(i*step));
       wet=new Float32Array(snow.length);
+      // These coefficients depend only on the horizontal coordinate.
+      capacity=new Float64Array(snow.length);
+      accumulation=new Float64Array(snow.length);
+      for(let i=0;i<snow.length;i++){
+        const x=i*step,w=wave(x);
+        capacity[i]=54+6*Math.sin(x*.014)+w*2;
+        accumulation[i]=.65+.045*w+.035*Math.cos(x*.023);
+      }
       hintStart=at(hintEl.offsetLeft);
       hintEnd=at(hintEl.offsetLeft+hintEl.offsetWidth);
       for(const b of figures)b.x=clamp(b.x*scale,b.r,W-b.r);
@@ -237,9 +245,7 @@
     }
     function settle(dt){
       for(let i=0;i<snow.length;i++){
-        const x=i*step;
-        const max=54+6*Math.sin(x*.014)+wave(x)*2;
-        snow[i]+=dt*(.65+.045*wave(x)+.035*Math.cos(x*.023))*clamp(1-snow[i]/max,0,1);
+        snow[i]+=dt*accumulation[i]*clamp(1-snow[i]/capacity[i],0,1);
         if(!i)continue;
         const d=snow[i]-snow[i-1];
         const dry=d*.55+Math.sign(d)*Math.max(0,Math.abs(d)-1.2)*12;
@@ -255,6 +261,11 @@
           r:1+rand()*rand()*power*.016,life:.36+rand()*.45});
       }
     }
+    // Start the image during the impact. A keyboard shortcut skips the impact.
+    const birdImage=document.querySelector('#paper img');
+    function requestMedia(el){
+      if(!el.src)el.src=el.dataset.src;
+    }
     const cinema=document.getElementById('cinema');
     const choices=cinema.querySelectorAll('[data-lang]');
     let film=document.getElementById('film-RU'), impact=0;
@@ -265,6 +276,8 @@
       const progress=!film.ended&&film.duration?film.currentTime/film.duration:0;
       film.pause(); film.hidden=true;
       film=next; film.hidden=false;
+      next.preload='metadata';
+      requestMedia(next);
       const seek=()=>{if(next===film&&Number.isFinite(next.duration))next.currentTime=progress*next.duration};
       if(next.readyState)seek();else next.addEventListener('loadedmetadata',seek,{once:true});
       if(resume)film.play().catch(()=>film.focus());
@@ -273,6 +286,7 @@
       resetBtn.title=label; resetBtn.setAttribute('aria-label',label);
     };
     function shatter(ball,dir){
+      requestMedia(birdImage);
       chips=[];
       const x=dir>0?W-ball.r-4:ball.r+4;
       spray(x,H-depth(x)-ball.r-4,56,-dir,315);
@@ -351,11 +365,20 @@
           p.life=0;
         }
       }
-      chips=chips.filter(p=>p.life>0);
+      if(chips.length)chips=chips.filter(p=>p.life>0);
     }
+    let lastDirty=0;
     function render(){
       followSnow();
-      const c=sCtx; c.clearRect(0,0,W,H);
+      const c=sCtx;
+      // Only the bottom strip is dirty when there are no airborne objects.
+      let dirty=0;
+      if(figures.length||chips.length)dirty=H;
+      else for(let i=0;i<snow.length;i++)dirty=Math.max(dirty,snow[i]);
+      dirty=Math.min(H,Math.ceil(dirty)+3);
+      const clear=Math.max(dirty,lastDirty);
+      c.clearRect(0,H-clear,W,clear);
+      lastDirty=dirty;
       c.fillStyle='#e8e8e8';
       const target=drag?.moved?stackTarget(drag.item):null;
       for(const b of figures){
@@ -398,13 +421,17 @@
       };
     }
     function pose(b,dt){
-      const head=layers(b).at(-1);
       const tracking=pointer&&drag?.item!==b&&b.count>1;
+      const head=tracking?layers(b).at(-1):b;
       const dx=tracking?pointer.x-head.x:0,dy=tracking?pointer.y-head.y:0;
       const ease=1-Math.exp(-dt*9);
       b.yaw+=(dx/Math.hypot(dx,head.r*2.7)-b.yaw)*ease;
       b.pitch+=(dy/Math.hypot(dy,dx*.42,head.r*3)-b.pitch)*ease;
       for(const p of b.parts){
+        if(Math.abs(p.speed)+Math.abs(p.press)<1e-6){
+          p.press=p.speed=0;
+          continue;
+        }
         p.speed-=(p.press*160+p.speed*14)*dt;
         p.press=clamp(p.press+p.speed*dt,-.09,.21);
       }
@@ -601,21 +628,33 @@
       for(let i=h.length-1;i>=0;i--)if(h[i]>cutoff)pts.push([(i-25)*dx,height*.5-beds[i]]);
       return pts;
     }
+    function snowPath(p){
+      const pts=snowShape(p);
+      if(pts.length<3)return null;
+      const path=new Path2D(),last=pts.at(-1);
+      path.moveTo((last[0]+pts[0][0])/2,(last[1]+pts[0][1])/2);
+      for(let i=0;i<pts.length;i++){
+        const [u,v]=pts[i],[a,b]=pts[(i+1)%pts.length];
+        path.quadraticCurveTo(u,v,(u+a)/2,(v+b)/2);
+      }
+      path.closePath();
+      return path;
+    }
     function drawSnow(c,layer){
-      const {x,y,r,part:p,ry}=layer,pts=snowShape(p);
-      if(pts.length<3)return;
+      const {x,y,r,part:p,ry}=layer;
+      // A settled clump has an invariant outline until it rolls or melts.
+      const fixed=!p.profile&&!p.press;
+      if(!fixed||p.cachedAngle!==p.angle||p.cachedRadius!==r)p.path=null;
+      const path=p.path||snowPath(p);
+      if(!path)return;
+      if(fixed){
+        p.path=path;p.cachedAngle=p.angle;p.cachedRadius=r;
+      }
       c.save();c.translate(x,y);
       c.globalAlpha*=clamp((1-p.melt)*4,0,1);
       const shade=c.createRadialGradient(-r*.34,-ry*.48,0,0,0,Math.max(ry,r)*1.24);
       shade.addColorStop(0,'#fff');shade.addColorStop(.66,'#edf1f3');shade.addColorStop(1,'#b4c1cc');
-      c.beginPath();
-      const last=pts.at(-1);
-      c.moveTo((last[0]+pts[0][0])/2,(last[1]+pts[0][1])/2);
-      for(let i=0;i<pts.length;i++){
-        const [u,v]=pts[i],[a,b]=pts[(i+1)%pts.length];
-        c.quadraticCurveTo(u,v,(u+a)/2,(v+b)/2);
-      }
-      c.closePath();c.fillStyle=shade;c.fill();c.clip();
+      c.fillStyle=shade;c.fill(path);c.clip(path);
       c.scale(r,ry);c.rotate(p.angle);
       for(const [u,v,size,light] of p.grains){
         c.fillStyle=light>.52?'#ffffffba':'#7b91a42a';
@@ -694,6 +733,7 @@
     const near=e=>e.clientY>=H-Math.max(depth(e.clientX)+16,e.pointerType==='touch'?85:48)||!!pick(e);
     snowCanvas.onpointerdown=e=>{
       if(unlocked||impact||drag||e.button!==0||!near(e))return;
+      requestMedia(birdImage);
       const x=clamp(e.clientX,0,W);
       const b=pick(e)||newFigure(x);
       if(figures.includes(b))figures.splice(figures.indexOf(b),1);
@@ -749,7 +789,7 @@
       unlocked=false; impact=0; pointer=drag=hover=null;figures=[];chips=[];
       snow=snow.map((_,i)=>fresh(i*step));
       hintEl.classList.remove('hidden');
-      resize(); followSnow(); snowCanvas.style.cursor='default';
+      resize(); followSnow(); snowCanvas.style.cursor='default';startSnow();
     };
     const board=document.querySelector('#board');
 const paper=document.querySelector('#paper');
@@ -896,6 +936,13 @@ const ruby=mountPaper(starPaper,starPaper.querySelector('.starHit'),starCaption,
 function releasePaper(){winter.release();ruby.release()}
 returnBoard.onclick=()=>{stars.hidden=true;openBoard();starCaption.focus()};
 function openBoard(){
+  requestMedia(birdImage);
+  stopSnow();
+  // Returning to the snow always calls resize() and starts with a fresh bank.
+  if(!unlocked){
+    for(const canvas of [snowCanvas,snowfallCanvas])canvas.width=canvas.height=0;
+    figures=[];chips=[];flakes=[];
+  }
   impact=0;unlocked=true;
   windowScene.hidden=true;cinema.hidden=true;board.hidden=false;
   positionSticker();winter.kick(85);ruby.kick(-75);
@@ -903,6 +950,7 @@ function openBoard(){
 function openVideo(){
   releasePaper();
   board.hidden=true;cinema.hidden=false;
+  requestMedia(film);
   film.play().catch(()=>film.focus());
 };
 resetBtn.onclick=()=>{
@@ -914,19 +962,30 @@ resetBtn.onclick=()=>{
       if(unlocked&&e.key==='Escape'&&!document.fullscreenElement)(!stars.hidden?returnBoard:cinema.hidden?back:resetBtn).click();
       else if(!unlocked&&!impact&&!drag&&e.key==='Enter'&&!e.repeat)openBoard();
     });
-    window.addEventListener('resize',resize);
-    resize();
-    let last=performance.now();
-    function loop(now){
-      let dt=clamp((now-last)/1000,0,.1); last=now;
-      if(!unlocked){
-        snowfall(dt);
-        while(dt>0&&!unlocked){const delta=Math.min(dt,1/60); tick(delta); dt-=delta}
-        render();
-      }
-      requestAnimationFrame(loop);
+    let snowFrame=0,last=0;
+    function stopSnow(){
+      if(snowFrame)cancelAnimationFrame(snowFrame);
+      snowFrame=0;
     }
-    requestAnimationFrame(loop);
+    function startSnow(){
+      if(unlocked||document.hidden||snowFrame)return;
+      last=performance.now();
+      snowFrame=requestAnimationFrame(loop);
+    }
+    function loop(now){
+      snowFrame=0;
+      if(unlocked||document.hidden)return;
+      let dt=clamp((now-last)/1000,0,.1);last=now;
+      snowfall(dt);
+      while(dt>0&&!unlocked){const delta=Math.min(dt,1/60); tick(delta);dt-=delta}
+      if(unlocked)return;
+      render();
+      snowFrame=requestAnimationFrame(loop);
+    }
+    window.addEventListener('resize',()=>{if(!unlocked)resize()});
+    document.addEventListener('visibilitychange',()=>document.hidden?stopSnow():startSnow());
+    resize();
+    startSnow();
 
   </script>
 </body>
