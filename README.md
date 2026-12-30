@@ -1,10 +1,14 @@
-<p align="center"><a href="https://xmas.kosmos.day/"><img src="title.jpg" width="560" alt="First Christmas at kosmos.day!"></a></p>
+<p align="center"><a href="https://xmas.kosmos.day/"><img src="title.jpg" width="560" alt="Happy holidays at kosmos day!"></a></p>
 
-<h1 align="center">First Christmas at kosmos.day!</h1>
+<h1 align="center">Happy holidays at kosmos day!</h1>
 
 <p align="center"><a href="https://xmas.kosmos.day/">Open the card</a> · <a href="README_ru.md">Русский</a> · <a href="CREDITS.md">Credits</a></p>
 
 Roll a snowball along the bottom of the window and send it into either edge. The snow scatters to reveal two paper cards pinned to a corkboard.
+
+## Build a snowman
+
+Roll a snowball in either direction. Release it before the edge and it will stay put, then start melting after 12 seconds. Snowmen start melting after 28 seconds. Moving a melting figure does not restart its timer. Start a new ball on a clear patch of snow, lift it over the first and let go. Two balls make a little snowman. Add a third for a scarf, or place a fourth on top to turn the whole figure back into one snowball. You can build several snowmen. Roll a ball all the way to either edge to open the board.
 
 ## Explore the board
 
